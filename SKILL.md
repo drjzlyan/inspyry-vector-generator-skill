@@ -21,7 +21,7 @@ flat-color vector art.
 ## Prerequisites
 
 1. **API key** (`ik_…`). Buy credits, then create a key on the
-   [account page](https://inspyry.com/account). Provide it via the
+   [API key page](https://inspyry.com/api-key). A new key replaces the old one. Provide it via the
    `INSPYRY_API_KEY` env var (the older `INSPYRY_API_TOKEN` is still read).
    A key uses credits and **includes the commercial licence**.
 2. **No key?** The website and the **MCP server** give a small free daily
@@ -47,8 +47,13 @@ Other clients: `{"mcpServers": {"inspyry": {"url": "https://inspyry.com/mcp",
 "headers": {"Authorization": "Bearer ik_your_key"}}}}`. Omit the header for the
 free personal-use allowance. `generate_vector` returns the SVG **as text** — write it
 to a `.svg` file yourself. Errors come back as tool errors with the REST codes.
+Some hosts add a prefix to the tool names.
 
-### B. Bundled CLI (stdlib only, Python 3.8+)
+### B. Command-line helper (stdlib only, Python 3.8+)
+
+`scripts/generate.py` comes with the
+[GitHub repo](https://github.com/drjzlyan/inspyry-vector-generator-skill), not with
+this file alone. Without it, use the REST API below.
 
 ```bash
 export INSPYRY_API_KEY=ik_xxx
@@ -58,20 +63,20 @@ python3 scripts/generate.py --balance
 ```
 
 Prints the saved path (or `--json`: `{id,path,bytes,svg_url,license,credits_used,
-credits_left,free_left,warnings}`). Retries 429/5xx with backoff; a timed-out
+credits_left,free_left}`). Retries 429/5xx with backoff; a timed-out
 generation is **never replayed** (it could be charged twice).
 
-| Flag | Purpose |
-| --- | --- |
-| `-o, --output PATH` | output path (also the 2nd positional arg) |
-| `--balance` | print credits / free uses left and exit |
-| `--style --shape --composition --line-weight --shading --view --mood --detail` | enum controls (below) |
-| `--colours N` | 1–16 colours; `1` = single-colour stencil |
-| `--palette P` | preset name or comma-separated `#rrggbb` |
-| `--background #hex` | solid background (default transparent) |
-| `--outline #hex [--outline-width N]` | outline-only artwork |
-| `--avoid TEXT` · `--aspect N` · `--margin N` · `--flip horizontal\|vertical` | exclusions, canvas ratio (0.1–10), padding (0–0.5), mirror |
-| `--key KEY` · `--base-url URL` · `--timeout N` · `--max-retries N` · `-q` · `--json` | plumbing |
+| Flag                                                                                 | Purpose                                                    |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `-o, --output PATH`                                                                  | output path (also the 2nd positional arg)                  |
+| `--balance`                                                                          | print credits / free uses left and exit                    |
+| `--style --shape --composition --line-weight --shading --view --mood --detail`       | enum controls (below)                                      |
+| `--colours N`                                                                        | 1–16 colours; `1` = single-colour stencil                  |
+| `--palette P`                                                                        | preset name or comma-separated `#rrggbb`                   |
+| `--background #hex`                                                                  | solid background (default transparent)                     |
+| `--outline #hex [--outline-width N]`                                                 | outline-only artwork                                       |
+| `--avoid TEXT` · `--aspect N` · `--margin N` · `--flip horizontal\|vertical`         | exclusions, canvas ratio (0.1–10), padding (0–0.5), mirror |
+| `--key KEY` · `--base-url URL` · `--timeout N` · `--max-retries N` · `-q` · `--json` | plumbing                                                   |
 
 Exit codes: `0` ok · `2` usage · `3` auth (401) · `4` credits (402) · `5`
 generation failed/filtered (422/502) · `6` timed out · `7` network · `1` other.
@@ -80,7 +85,7 @@ generation failed/filtered (422/502) · `6` timed out · `7` network · `1` othe
 
 All optional except `prompt`. Enums are validated server-side (`400` on bad value).
 
-- **style** (default `flat-sticker`): flat-sticker, stencil, line-art, graffiti,
+- **style** (leave it out for plain vector artwork with no style applied): flat-sticker, stencil, line-art, graffiti,
   tattoo, comic, manga, cartoon, esports-mascot, retro, art-deco, art-nouveau,
   vaporwave, cyberpunk, woodcut, engraving, stained-glass, papercut, halftone,
   doodle, ukiyoe, folk-art, tribal, celtic, filigree, pixel, low-poly, isometric,
@@ -93,9 +98,9 @@ All optional except `prompt`. Enums are validated server-side (`400` on bad valu
   **detail**: low, medium (default), high
 - **colours** 1–16 · **palette**: pastel, neon, earthy, duotone, retro-cmyk,
   monochrome, sunset, ocean, or `["#rrggbb", …]`
-- **background** `{"kind":"transparent"}` | `{"kind":"solid","colour":"#rrggbb"}` ·
+- **background** (default transparent) `{"kind":"transparent"}` | `{"kind":"solid","colour":"#rrggbb"}` ·
   **outline** `{"colour":"#rrggbb","width":n}` · **aspect** · **margin** ·
-  **flip** · **avoid** (≤200 chars)
+  **flip**: horizontal, vertical · **avoid** (≤200 chars)
 
 Quick picks: logo/icon → `minimal-icon`/`monoline`/`geometric`; mascot →
 `esports-mascot`/`cartoon`; sticker → `flat-sticker` + `die-cut`; cut file →
@@ -130,6 +135,7 @@ colors) · busy scenes with full backgrounds · photographic texture · long tex
 - **Prompt is max 400 chars.**
 
 Good example prompts:
+
 - `a minimalist flat-design fox icon, simple geometric shapes, orange white and dark brown, no gradients`
 - `a coffee cup with steam, bold outlines, flat colors, modern logo style`
 - `elegant north indian bride, deep maroon and gold bridal lehenga, intricate zardozi embroidery, vector illustration`
@@ -143,35 +149,57 @@ flow is no longer used) · `Authorization: Bearer ik_…` ·
 Spec: `GET /openapi.json`. Generation is **synchronous**: one request, one SVG.
 
 ### POST /v1/vectors — generate
+
 Body: `{"prompt": "…", "style": "stencil", "colours": 1, …controls}`. Returns `200`:
+
 ```json
-{ "id": "gen_…", "svg": "<svg …>", "svg_url": "https://inspyry.com/v1/vectors/gen_…/svg",
-  "prompt": "<enhanced prompt>", "attempts": 1, "credits_used": 1, "credits_left": 9,
-  "free_left": 0, "license": "commercial", "warnings": [] }
+{
+  "id": "gen_…",
+  "svg": "<svg …>",
+  "svg_url": "https://inspyry.com/v1/vectors/gen_…/svg",
+  "prompt": "<the description that was drawn>",
+  "credits_used": 1,
+  "credits_left": 9,
+  "free_left": 0,
+  "license": "commercial"
+}
 ```
-`license` is `commercial` with a key, `personal` for free/anonymous use. Surface
-`warnings` to the user.
+
+`license` is `commercial` with a key, `personal` for free/anonymous use. `free_left` is
+always 0 with a key. Nothing checks how the picture looks, so open the SVG before you
+hand it over; asking again draws a new one and costs another credit.
 
 ### GET /v1/vectors/{id}/svg — re-download
+
 Permanent link (`svg_url`) to the SVG file; `404 not_found` if unknown.
 
 ### GET /v1/balance
+
 `{ "kind": "device|api_key", "credits": 42, "free_left": 2, "free_limit": 3 }`.
 (Also: `GET /v1/prices`, `POST /v1/checkout` for a credit pack, `GET /v1/account`.)
 
 ### Errors
-Envelope `{ "error": "message", "code": "machine_code" }`. Failed or filtered
-generations are **never charged**.
 
-| Status | `code` | Meaning / action |
-| --- | --- | --- |
-| 400 | invalid_request | Bad control value or prompt — fix and resend |
-| 401 | invalid_api_key | Key wrong or rotated — ask user for a new one |
-| 402 | payment_required | No credits — buy a pack at inspyry.com/pricing |
-| 422 | quality_failed / blocked_prompt | Failed quality check or prompt filtered — simplify/rephrase |
-| 429 | quota_exceeded / attempt_limit / rate_limited | Free allowance (or daily attempts) used up — use a key or retry later |
-| 502 | generation_failed | Temporary — retry |
-| 503 | capacity_reached / free_capacity_reached | Daily capacity used up — retry later |
+Envelope `{ "error": "message", "code": "machine_code" }`. Failed or filtered
+generations are **never charged**, and neither is a picture that comes out empty.
+
+| Status | `code`                  | Meaning / action                                                                                    |
+| ------ | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request`       | Bad control value or prompt — fix and resend                                                        |
+| 401    | `invalid_api_key`       | Key wrong or replaced — ask user for a new one                                                      |
+| 402    | `payment_required`      | No credits — buy a pack at inspyry.com/pricing                                                      |
+| 422    | `blocked_prompt`        | Content rules or the image service filtered it — rephrase                                           |
+| 429    | `quota_exceeded`        | Free allowance used up — use a key, or wait (see below)                                             |
+| 429    | `attempt_limit`         | Too many free tries from this network today, failed ones included — use a key or come back tomorrow |
+| 429    | `rate_limited`          | Too many requests — wait a little, then retry                                                       |
+| 502    | `generation_failed`     | Temporary problem or an empty picture — retry; if it repeats, simplify the prompt                   |
+| 503    | `capacity_reached`      | Daily capacity used up for everyone — retry tomorrow                                                |
+| 503    | `free_capacity_reached` | Free capacity used up until 00:00 UTC — use a key or retry tomorrow                                 |
+| 503    | `misconfigured`         | The service is not available — tell the user                                                        |
+
+`quota_exceeded` has a `Retry-After` header (seconds) when only the hourly free limit
+was reached. Without it, the free allowance for the day is gone. MCP tool errors do not
+carry the header.
 
 ### Raw curl (if not using the helper)
 
@@ -188,8 +216,8 @@ curl -s https://inspyry.com/v1/vectors \
 2. Turn the user's idea into a single-subject prompt (≤400 chars) and choose
    `style`, `colours`, `palette`, `shape`, etc. from the controls above. Keep
    their intent.
-3. Generate (`generate_vector`, or `scripts/generate.py "<prompt>" out.svg …`)
-   and save the `.svg`.
+3. Generate (`generate_vector`, `scripts/generate.py "<prompt>" out.svg …`, or
+   the REST API) and save the `.svg`.
 4. Report the saved path, the `license` and `credits_left`. On `402` point to
-   pricing; on `422` rephrase/simplify and retry (not charged); on `429` say the
-   free allowance is spent and suggest a key.
+   pricing; on `422` rephrase and retry (not charged); on `429` say the free
+   allowance is spent, when it is likely to return, and suggest a key.

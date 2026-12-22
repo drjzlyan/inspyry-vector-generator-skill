@@ -5,7 +5,9 @@ Network is fully mocked — these tests never touch the real API. Run with:
     python3 -m unittest discover -s tests
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -180,6 +182,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(sent["palette"], "earthy")
         self.assertEqual(sent["background"], {"kind": "solid", "colour": "#ffffff"})
         self.assertEqual(sent["outline"], {"colour": "#000000", "width": 3.0})
+
+    def test_json_output_has_only_current_fields(self):
+        fake = FakeHttp([_bytes(OK)])
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.dict(os.environ, {"INSPYRY_API_KEY": "ik_test"}), \
+                mock.patch.object(generate.InspyryClient, "_http", lambda _self, req: fake(req)), \
+                contextlib.redirect_stdout(out):
+            code = generate.run(["a fox", os.path.join(d, "fox.svg"), "--json", "-q"])
+        self.assertEqual(code, 0)
+        self.assertEqual(set(json.loads(out.getvalue())), {
+            "id", "path", "bytes", "svg_url", "license", "credits_used", "credits_left", "free_left"})
 
     def test_balance_flag(self):
         fake = FakeHttp([_bytes({"credits": 3, "free_left": 1, "free_limit": 2})])
