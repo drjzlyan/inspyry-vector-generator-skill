@@ -46,7 +46,8 @@ claude mcp add --transport http inspyry https://inspyry.com/mcp \
 Other clients: `{"mcpServers": {"inspyry": {"url": "https://inspyry.com/mcp",
 "headers": {"Authorization": "Bearer ik_your_key"}}}}`. Omit the header for the
 free personal-use allowance. `generate_vector` returns the SVG **as text** — write it
-to a `.svg` file yourself. Errors come back as tool errors with the REST codes.
+to a `.svg` file yourself. Errors come back as tool errors with the REST codes, except a wrong key, which is an
+HTTP `401`.
 Some hosts add a prefix to the tool names.
 
 ### B. Command-line helper (stdlib only, Python 3.8+)
@@ -66,17 +67,17 @@ Prints the saved path (or `--json`: `{id,path,bytes,svg_url,license,credits_used
 credits_left,free_left}`). Retries 429/5xx with backoff; a timed-out
 generation is **never replayed** (it could be charged twice).
 
-| Flag                                                                                 | Purpose                                                    |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
-| `-o, --output PATH`                                                                  | output path (also the 2nd positional arg)                  |
-| `--balance`                                                                          | print credits / free uses left and exit                    |
-| `--style --shape --composition --line-weight --shading --view --mood --detail`       | enum controls (below)                                      |
-| `--colours N`                                                                        | 1–16 colours; `1` = single-colour stencil                  |
-| `--palette P`                                                                        | preset name or comma-separated `#rrggbb`                   |
-| `--background #hex`                                                                  | solid background (default transparent)                     |
-| `--outline #hex [--outline-width N]`                                                 | outline-only artwork                                       |
-| `--avoid TEXT` · `--aspect N` · `--margin N` · `--flip horizontal\|vertical`         | exclusions, canvas ratio (0.1–10), padding (0–0.5), mirror |
-| `--key KEY` · `--base-url URL` · `--timeout N` · `--max-retries N` · `-q` · `--json` | plumbing                                                   |
+| Flag                                                                                 | Purpose                                                             |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| `-o, --output PATH`                                                                  | output path (also the 2nd positional arg)                           |
+| `--balance`                                                                          | print credits / free uses left and exit                             |
+| `--style --shape --composition --line-weight --shading --view --mood --detail`       | enum controls (below)                                               |
+| `--colours N`                                                                        | 1–16 colours; `1` = single-colour stencil                           |
+| `--palette P`                                                                        | preset name or comma-separated `#rrggbb`                            |
+| `--background #hex`                                                                  | solid background (default transparent)                              |
+| `--outline #hex [--outline-width N]`                                                 | outline-only artwork                                                |
+| `--avoid TEXT` · `--aspect N` · `--margin N` · `--flip horizontal\|vertical`         | exclusions, canvas ratio (0.1–10), padding (0 to under 0.5), mirror |
+| `--key KEY` · `--base-url URL` · `--timeout N` · `--max-retries N` · `-q` · `--json` | plumbing                                                            |
 
 Exit codes: `0` ok · `2` usage · `3` auth (401) · `4` credits (402) · `5`
 generation failed/filtered (422/502) · `6` timed out · `7` network · `1` other.
@@ -96,10 +97,10 @@ All optional except `prompt`. Enums are validated server-side (`400` on bad valu
   bold · **shading**: flat, cel, hatch, halftone · **view**: front, side,
   three-quarter · **mood**: playful, serious, elegant, aggressive ·
   **detail**: low, medium (default), high
-- **colours** 1–16 · **palette**: pastel, neon, earthy, duotone, retro-cmyk,
+- **colours** 1–16 (default 12; 6 with `detail: low`, 16 with `detail: high`, 1 with `style: stencil`) · **palette**: pastel, neon, earthy, duotone, retro-cmyk,
   monochrome, sunset, ocean, or `["#rrggbb", …]`
 - **background** (default transparent) `{"kind":"transparent"}` | `{"kind":"solid","colour":"#rrggbb"}` ·
-  **outline** `{"colour":"#rrggbb","width":n}` · **aspect** · **margin** ·
+  **outline** `{"colour":"#rrggbb","width":n}` · **aspect** (0.1–10) · **margin** (0 to under 0.5) ·
   **flip**: horizontal, vertical · **avoid** (≤200 chars)
 
 Quick picks: logo/icon → `minimal-icon`/`monoline`/`geometric`; mascot →
@@ -120,27 +121,29 @@ colors) · busy scenes with full backgrounds · photographic texture · long tex
 
 ## How to prompt (this strongly affects quality)
 
-- **Lead with the subject.** One clear, centered subject first, then its most
-  distinctive traits. Avoid scenes/crowds/landscapes.
+- **Lead with the subject.** One clear, centered subject first, then its pose, its most
+  distinctive traits and its colours. A detailed prompt gives a much better picture. Avoid scenes/crowds/landscapes.
 - **Prefer the controls over prose** for style, colour count, palette, shape,
   detail and background (see below); use the prompt for the subject. Exact
   colours in prose ("deep maroon and gold") still work.
 - **For text, quote it exactly** and keep it short:
-  `the word "INSPYRY" in a bold sans-serif font`.
+  `the word "INSPYRY" in a bold sans-serif font`. Use double quotes, for at most 3 texts of
+  up to 40 characters each; more is refused with `400`. Without quotes, plain requests such as
+  `a sign that says OPEN` usually work, but quotes are safer.
 - **Ornate detail is fine** (embroidery, filigree, jewellery) — or set
   `detail: high`.
 - **Don't fight the medium.** Omit "photorealistic", "3D", "gradient",
   "realistic lighting". Pick a `style` instead of describing one in the prompt.
   Use `avoid` for things to leave out.
-- **Prompt is max 400 chars.**
+- **Prompt is max 400 chars.** The rest is cut off without an error, so put quoted text early.
 
-Good example prompts:
+Good example prompts, with the controls to send beside them:
 
-- `a minimalist flat-design fox icon, simple geometric shapes, orange white and dark brown, no gradients`
-- `a coffee cup with steam, bold outlines, flat colors, modern logo style`
-- `elegant north indian bride, deep maroon and gold bridal lehenga, intricate zardozi embroidery, vector illustration`
-- `the word "INSPYRY" in a clean bold sans-serif font, solid black`
-- `a steampunk octopus mascot, brass goggles, bold shapes, flat vector design`
+- `a fox head built from bold geometric shapes, symmetrical, pointed ears, bright orange, cream and charcoal` (`geometric`, 4 colours)
+- `a coffee cup seen from the side with three curls of steam and a heart on the cup` (`minimal-icon`, 3 colours)
+- `an elegant north indian bride, deep maroon and gold bridal lehenga, intricate zardozi embroidery` (`detail: high`)
+- `the word "INSPYRY" in a clean bold sans-serif font` (1 colour)
+- `a steampunk octopus with brass goggles, tentacles curling around gears` (`esports-mascot`)
 
 ## REST API reference
 
@@ -183,19 +186,20 @@ Permanent link (`svg_url`) to the SVG file; `404 not_found` if unknown.
 Envelope `{ "error": "message", "code": "machine_code" }`. Failed or filtered
 generations are **never charged**, and neither is a picture that comes out empty.
 
-| Status | `code`                  | Meaning / action                                                                                    |
-| ------ | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| 400    | `invalid_request`       | Bad control value or prompt — fix and resend                                                        |
-| 401    | `invalid_api_key`       | Key wrong or replaced — ask user for a new one                                                      |
-| 402    | `payment_required`      | No credits — buy a pack at inspyry.com/pricing                                                      |
-| 422    | `blocked_prompt`        | Content rules or the image service filtered it — rephrase                                           |
-| 429    | `quota_exceeded`        | Free allowance used up — use a key, or wait (see below)                                             |
-| 429    | `attempt_limit`         | Too many free tries from this network today, failed ones included — use a key or come back tomorrow |
-| 429    | `rate_limited`          | Too many requests — wait a little, then retry                                                       |
-| 502    | `generation_failed`     | Temporary problem or an empty picture — retry; if it repeats, simplify the prompt                   |
-| 503    | `capacity_reached`      | Daily capacity used up for everyone — retry tomorrow                                                |
-| 503    | `free_capacity_reached` | Free capacity used up until 00:00 UTC — use a key or retry tomorrow                                 |
-| 503    | `misconfigured`         | The service is not available — tell the user                                                        |
+| Status | `code`                  | Meaning / action                                                                                                                                |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 400    | `invalid_request`       | Bad control value or prompt — fix and resend                                                                                                    |
+| 401    | `invalid_api_key`       | Key wrong or replaced — ask user for a new one                                                                                                  |
+| 402    | `payment_required`      | No credits — buy a pack at inspyry.com/pricing                                                                                                  |
+| 403    | `turnstile_failed`      | REST call without a key — send one, or use the MCP server                                                                                       |
+| 422    | `blocked_prompt`        | Content rules or the image service filtered it — rephrase                                                                                       |
+| 429    | `quota_exceeded`        | Free allowance used up — use a key, or wait (see below)                                                                                         |
+| 429    | `attempt_limit`         | Too many free tries from this network today, failed ones included — use a key or come back tomorrow                                             |
+| 429    | `rate_limited`          | Too many new devices on this network today (only without a key) — use a key or retry tomorrow                                                   |
+| 502    | `generation_failed`     | Temporary problem or an empty picture — retry; if it repeats, simplify the prompt and check that quoted text is within the first 400 characters |
+| 503    | `capacity_reached`      | Daily capacity used up for everyone — retry tomorrow                                                                                            |
+| 503    | `free_capacity_reached` | Free capacity used up until 00:00 UTC — use a key or retry tomorrow                                                                             |
+| 503    | `misconfigured`         | The service is not available — tell the user                                                                                                    |
 
 `quota_exceeded` has a `Retry-After` header (seconds) when only the hourly free limit
 was reached. Without it, the free allowance for the day is gone. MCP tool errors do not
