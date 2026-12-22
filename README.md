@@ -22,7 +22,7 @@ agent:
 - **[Claude Code](https://claude.com/claude-code) / Claude Agent SDK** — clone
   into the skills folder and it's discovered automatically:
   ```bash
-  git clone git@github.com:dhiraj-salian/inspyry-vector-generator-skill.git \
+  git clone https://github.com/drjzlyan/inspyry-vector-generator-skill.git \
     ~/.claude/skills/inspyry-vector-generator
   ```
 - **Any other agent (Cursor, Cline, LangChain/LlamaIndex tools, OpenAI/Gemini
@@ -32,7 +32,7 @@ agent:
   ```bash
   python3 scripts/generate.py "<prompt>" <output>.svg
   ```
-  The `--json` flag returns a structured result (`{id,path,bytes,svg_url,license,credits_*,free_left,warnings}`)
+  The `--json` flag returns a structured result (`{id,path,bytes,svg_url,license,credits_*,free_left}`)
   for easy parsing, and the [exit codes](#exit-codes) let the agent branch on
   failures (auth, credits, timeout, …) without scraping text.
 - **MCP** — Inspyry hosts an MCP server (`generate_vector`, `get_balance`) at
@@ -51,7 +51,7 @@ Whatever the host, behavior, prompting guidance, and the API are identical —
 ## Prerequisites
 
 1. **API key** — buy credits, then create a key (`ik_…`) on your
-   [account page](https://inspyry.com/account). Provide it via
+   [API key page](https://inspyry.com/api-key). Provide it via
    `INSPYRY_API_KEY` (or `--key`). A key includes the commercial licence.
    Without a key only the website and MCP server work (small free allowance,
    personal use only).

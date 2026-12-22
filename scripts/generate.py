@@ -20,7 +20,7 @@ Exit codes
     2  usage error (bad arguments / prompt too short)
     3  authentication error (missing or invalid API key, HTTP 401)
     4  insufficient credits (HTTP 402)
-    5  generation failed (422 quality_failed / blocked_prompt, 502 generation_failed)
+    5  generation failed (422 blocked_prompt, 502 generation_failed)
     6  timed out waiting for the generation
     7  network error reaching the API
     1  any other error
@@ -393,8 +393,6 @@ def run(argv: Optional[list] = None) -> int:
     log("generating …")
     job = client.generate(prompt, **controls)
     saved = _write_svg(job["svg"], out_path)
-    for warning in job.get("warnings") or []:
-        log(f"warning: {warning}")
 
     if args.json:
         print(json.dumps({
@@ -406,7 +404,6 @@ def run(argv: Optional[list] = None) -> int:
             "credits_used": job.get("credits_used"),
             "credits_left": job.get("credits_left"),
             "free_left": job.get("free_left"),
-            "warnings": job.get("warnings", []),
         }))
     else:
         print(saved)
@@ -425,7 +422,7 @@ def main() -> None:
             "payment_required": " — buy credits at https://inspyry.com/pricing",
             "quota_exceeded": " — free allowance used up for now; use an API key or retry later",
             "blocked_prompt": " — the prompt was filtered; rephrase it (not charged)",
-            "quality_failed": " — result failed the quality check; simplify the prompt (not charged)",
+            "generation_failed": " — temporary problem or an empty picture; retry (not charged)",
         }.get(exc.error_code, "")
         print(f"error: API {exc.code}"
               f"{' ' + exc.error_code if exc.error_code else ''}: {exc.message}{hint}",
