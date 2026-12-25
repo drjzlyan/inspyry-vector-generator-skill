@@ -1,22 +1,25 @@
 ---
 name: inspyry-vector-generator
-description: Generate flat-color vector graphics (SVG) from a text prompt via the Inspyry API. Use when the user wants to create a logo, icon, mascot, character, badge, emblem, sticker, or wordmark as a scalable SVG (not a photo or raster). Handles auth, the single-request generate flow, style controls, and saving the SVG. Also works over the Inspyry MCP server.
+description: Generate vector artwork (SVG) from a text prompt via the Inspyry API, then check and polish it before showing it. Use when the user wants a logo, app icon, mascot, character, illustration, badge, sticker, t-shirt or print design, vinyl decal, laser-cut or Cricut file, stencil, pattern or wordmark as a scalable SVG (not a photo or raster). Handles auth, the single-request generate flow, style controls, and saving the SVG. Also works over the Inspyry MCP server.
 ---
 
 # Inspyry Vector Generator
 
-Generate clean, **flat-color vector (SVG)** artwork from a text prompt using the
-Inspyry API / MCP server. Output is editable, scalable SVG — ideal for logos, icons,
-mascots, badges, and wordmarks.
+Generate clean **vector (SVG)** artwork from a text prompt using the Inspyry API / MCP
+server: intricate illustrations with layered light and shadow, or simple logos, icons and
+cut files. Output is editable, scalable SVG made of solid colour shapes on a transparent
+background.
 
 ## When to use this skill
 
 Use it when the user asks to **create/generate/make** a vector, SVG, logo, icon,
-mascot, character, emblem, badge, sticker, or wordmark. Produce an `.svg` file.
+mascot, character, illustration, emblem, badge, sticker, shirt design, cut file, pattern or
+wordmark. Typical jobs: launching a product, printing and selling, game art, content, shop
+signs, teaching material, party items, slides. Produce an `.svg` file.
 
 Do **not** use it for: photos, 3D renders, paintings, raster images (PNG/JPG),
 UI screenshots, or multi-paragraph text layouts — the engine only produces
-flat-color vector art.
+vector art made of solid colour shapes.
 
 ## Prerequisites
 
@@ -231,6 +234,40 @@ curl -s https://inspyry.com/v1/vectors \
    their intent.
 3. Generate (`generate_vector`, `scripts/generate.py "<prompt>" out.svg …`, or
    the REST API) and save the `.svg`.
-4. Report the saved path, the `license` and `credits_left`. On `402` point to
+4. **Check and polish it before you show it** (next section).
+5. Report the saved path, what you changed, the `license` and `credits_left`. On `402` point to
    pricing; on `422` rephrase and retry (not charged); on `429` say the free
    allowance is spent, when it is likely to return, and suggest a key.
+
+## Check and polish before showing
+
+Never hand over a picture you have not looked at, if you have any way to see it.
+
+1. **Look.** Render the SVG to PNG about 1000 px wide on a mid-tone background such as
+   `#f7b4c8`, where leftover white shows, and view the image. Use a browser, `rsvg-convert`, `magick` or
+   `inkscape`, whichever is there. If you cannot render or view images, say that you have
+   not seen the result.
+2. **Compare it with the request.** Is everything they asked for there and recognisable? Is
+   text spelled exactly? Are there stray shapes, leftover background, parts cut off at the
+   edge, or colours they did not want?
+3. **Fix small things in the file.** This is free. Keep the original and write a new file:
+
+   ```bash
+   python3 scripts/polish.py out.svg polished.svg --title "Samurai fox" --crop
+   python3 scripts/polish.py out.svg polished.svg --recolour "#d6155a=#0f766e"
+   ```
+
+   It removes tiny shapes that float apart from the artwork and adds a title for screen readers.
+   `--crop` trims empty space (not when they chose `aspect` or `margin`), `--recolour` swaps
+   one exact colour for another, and `--list-colours` shows which colours are used most. Without the script,
+   make the same edits by hand: each shape is one `<path>` with its own `fill`.
+
+4. **Look again** after a change. If it is not better, use the original.
+5. **Generate again only for big problems**: the wrong subject, a missing main part or
+   misspelled text. Name the missing part first in the new prompt. Another picture costs a
+   credit or a free use, so ask first unless the user already agreed to retries.
+6. **Show the picture**, not just the path, and say briefly what you fixed and what is
+   still imperfect.
+
+Do not redraw paths by hand, round the numbers in path data or run aggressive optimisers:
+the artwork is made of many shapes that fit together exactly.

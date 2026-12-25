@@ -74,6 +74,16 @@ python3 scripts/generate.py "a laser-cut mushroom" -o m.svg --style stencil --co
 python3 scripts/generate.py --balance
 ```
 
+### Polish a picture
+
+`scripts/polish.py` tidies a finished SVG without using a credit: it removes tiny stray
+shapes, trims empty space, swaps colours and adds a title for screen readers.
+
+```bash
+python3 scripts/polish.py fox.svg fox-polished.svg --title "Sitting fox" --crop
+python3 scripts/polish.py fox.svg fox-teal.svg --recolour "#d6155a=#0f766e"
+```
+
 ### Options
 
 Run `python3 scripts/generate.py --help` for the full list. Highlights:
