@@ -35,9 +35,10 @@ agent:
   The `--json` flag returns a structured result (`{id,path,bytes,svg_url,license,credits_*,free_left}`)
   for easy parsing, and the [exit codes](#exit-codes) let the agent branch on
   failures (auth, credits, timeout, …) without scraping text.
-- **MCP** — Inspyry hosts an MCP server (`generate_vector`, `get_balance`) at
-  `https://inspyry.com/mcp`; works keyless (free personal-use allowance) or
-  with your key:
+- **MCP** — Inspyry hosts an MCP server (`generate_vector`, `get_balance`,
+  `connect_account`) at `https://inspyry.com/mcp`. Sign in through
+  `connect_account` to use your own credits without a key, use it without an
+  account (small free allowance, personal use), or add your key:
   ```bash
   claude mcp add --transport http inspyry https://inspyry.com/mcp \
     --header "Authorization: Bearer ik_your_key"
@@ -50,7 +51,7 @@ Whatever the host, behavior, prompting guidance, and the API are identical —
 
 ## Prerequisites
 
-1. **API key** — buy credits, then create a key (`ik_…`) on your
+1. **API key** (not needed over MCP when you sign in) — buy credits, then create a key (`ik_…`) on your
    [API key page](https://inspyry.com/api-key). Provide it via
    `INSPYRY_API_KEY` (or `--key`). A key includes the commercial licence.
    Without a key only the website and MCP server work (small free allowance,

@@ -47,7 +47,7 @@ USER_AGENT = "inspyry-vector-generator/2.0 (+https://inspyry.com)"
 MAX_PROMPT_LEN = 400
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 # 429 with these codes means the allowance is spent for now; retrying is futile.
-NO_RETRY_CODES = {"quota_exceeded", "attempt_limit"}
+NO_RETRY_CODES = {"quota_exceeded", "attempt_limit", "failure_limit"}
 
 # Enumerated controls, mirrored from https://inspyry.com/openapi.json.
 STYLES = [
