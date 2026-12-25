@@ -302,8 +302,8 @@ def _build_parser() -> argparse.ArgumentParser:
     g.add_argument("--view", choices=VIEWS)
     g.add_argument("--mood", choices=MOODS)
     g.add_argument("--avoid", help="things to leave out (max 200 chars)")
-    g.add_argument("--colours", "--colors", dest="colours", type=int, choices=range(1, 17),
-                   metavar="1-16", help="number of colours; 1 makes a single-colour stencil")
+    g.add_argument("--colours", "--colors", dest="colours", type=int, choices=range(1, 33),
+                   metavar="1-32", help="number of colours; 1 makes a single-colour stencil")
     g.add_argument("--detail", choices=DETAILS)
     g.add_argument("--palette", type=_palette, metavar="PALETTE",
                    help="preset (%s) or comma-separated #rrggbb list" % ", ".join(PALETTES))

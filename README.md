@@ -78,7 +78,7 @@ python3 scripts/generate.py --balance
 
 Run `python3 scripts/generate.py --help` for the full list. Highlights:
 `--style`, `--shape`, `--composition`, `--line-weight`, `--shading`, `--view`,
-`--mood`, `--detail`, `--colours 1-16`, `--palette`, `--background`,
+`--mood`, `--detail`, `--colours 1-32`, `--palette`, `--background`,
 `--outline`, `--aspect`, `--margin`, `--flip`, `--avoid`, plus `--json`,
 `--key`, `--base-url`, `--timeout`, `--max-retries`, `-q`. Enum values are listed
 in [`SKILL.md`](SKILL.md).

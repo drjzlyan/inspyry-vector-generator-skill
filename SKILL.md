@@ -52,7 +52,8 @@ Other clients: `{"mcpServers": {"inspyry": {"url": "https://inspyry.com/mcp",
 free personal-use allowance. Call `connect_account` when the user wants to sign in or use
 their own credits: it opens a sign-in page, no key needed. They can disconnect the app at
 https://inspyry.com/account. `generate_vector` returns the SVG **as text** — write it
-to a `.svg` file yourself. Errors come back as tool errors with the REST codes, except a wrong key, which is an
+to a `.svg` file yourself. When it is over 50 KB you get a link instead: download it, or give
+the user the link. Errors come back as tool errors with the REST codes, except a wrong key, which is an
 HTTP `401`.
 Some hosts add a prefix to the tool names.
 
@@ -78,7 +79,7 @@ generation is **never replayed** (it could be charged twice).
 | `-o, --output PATH`                                                                  | output path (also the 2nd positional arg)                           |
 | `--balance`                                                                          | print credits / free uses left and exit                             |
 | `--style --shape --composition --line-weight --shading --view --mood --detail`       | enum controls (below)                                               |
-| `--colours N`                                                                        | 1–16 colours; `1` = single-colour stencil                           |
+| `--colours N`                                                                        | 1–32 colours; `1` = single-colour stencil                           |
 | `--palette P`                                                                        | preset name or comma-separated `#rrggbb`                            |
 | `--background #hex`                                                                  | solid background (default transparent)                              |
 | `--outline #hex [--outline-width N]`                                                 | outline-only artwork                                                |
@@ -102,8 +103,8 @@ All optional except `prompt`. Enums are validated server-side (`400` on bad valu
 - **composition**: single, set, pattern, border · **lineWeight**: thin, medium,
   bold · **shading**: flat, cel, hatch, halftone · **view**: front, side,
   three-quarter · **mood**: playful, serious, elegant, aggressive ·
-  **detail**: low, medium (default), high
-- **colours** 1–16 (default 12; 6 with `detail: low`, 16 with `detail: high`, 1 with `style: stencil`) · **palette**: pastel, neon, earthy, duotone, retro-cmyk,
+  **detail**: low, medium, high (intricate, layered light and shadow; the default, except medium for logos, icons, stencils, patterns, simple styles, `shading: flat` and up to 8 colours)
+- **colours** 1–32 (default 24 for intricate artwork; 6 with `detail: low`, 12 with `detail: medium`, 1 with `style: stencil`; up to 8 keeps it simple, which is what cutting machines need) · **palette**: pastel, neon, earthy, duotone, retro-cmyk,
   monochrome, sunset, ocean, or `["#rrggbb", …]`
 - **background** (default transparent) `{"kind":"transparent"}` | `{"kind":"solid","colour":"#rrggbb"}` ·
   **outline** `{"colour":"#rrggbb","width":n}` · **aspect** (0.1–10) · **margin** (0 to under 0.5) ·
