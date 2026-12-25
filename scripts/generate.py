@@ -47,7 +47,7 @@ USER_AGENT = "inspyry-vector-generator/2.0 (+https://inspyry.com)"
 MAX_PROMPT_LEN = 400
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 # 429 with these codes means the allowance is spent for now; retrying is futile.
-NO_RETRY_CODES = {"quota_exceeded", "attempt_limit"}
+NO_RETRY_CODES = {"quota_exceeded", "attempt_limit", "failure_limit"}
 
 # Enumerated controls, mirrored from https://inspyry.com/openapi.json.
 STYLES = [
@@ -302,8 +302,8 @@ def _build_parser() -> argparse.ArgumentParser:
     g.add_argument("--view", choices=VIEWS)
     g.add_argument("--mood", choices=MOODS)
     g.add_argument("--avoid", help="things to leave out (max 200 chars)")
-    g.add_argument("--colours", "--colors", dest="colours", type=int, choices=range(1, 17),
-                   metavar="1-16", help="number of colours; 1 makes a single-colour stencil")
+    g.add_argument("--colours", "--colors", dest="colours", type=int, choices=range(1, 33),
+                   metavar="1-32", help="number of colours; 1 makes a single-colour stencil")
     g.add_argument("--detail", choices=DETAILS)
     g.add_argument("--palette", type=_palette, metavar="PALETTE",
                    help="preset (%s) or comma-separated #rrggbb list" % ", ".join(PALETTES))

@@ -20,11 +20,14 @@ flat-color vector art.
 
 ## Prerequisites
 
-1. **API key** (`ik_…`). Buy credits, then create a key on the
+1. **Signed in over MCP** (simplest, no key). The user adds `https://inspyry.com/mcp`
+   to their agent and signs in through `connect_account`. Uses their credits (**commercial
+   licence**) or their own free SVGs (personal use).
+2. **API key** (`ik_…`). Buy credits, then create a key on the
    [API key page](https://inspyry.com/api-key). A new key replaces the old one. Provide it via the
    `INSPYRY_API_KEY` env var (the older `INSPYRY_API_TOKEN` is still read).
    A key uses credits and **includes the commercial licence**.
-2. **No key?** The website and the **MCP server** give a small free daily
+3. **Neither?** The website and the **MCP server** give a small free daily
    allowance (shared per network, **personal use only**). The REST API itself
    requires a key, and the web bot check blocks command-line tools.
 
@@ -35,8 +38,9 @@ suggest the keyless MCP server for a quick try).
 
 ### A. MCP server (preferred if the host supports MCP)
 
-Streamable HTTP at `https://inspyry.com/mcp`, tools `generate_vector` and
-`get_balance`. Claude Code:
+Streamable HTTP at `https://inspyry.com/mcp`, tools `generate_vector`,
+`get_balance` and `connect_account`. Claude Code, with a key (leave out the header to sign in
+instead):
 
 ```bash
 claude mcp add --transport http inspyry https://inspyry.com/mcp \
@@ -45,8 +49,11 @@ claude mcp add --transport http inspyry https://inspyry.com/mcp \
 
 Other clients: `{"mcpServers": {"inspyry": {"url": "https://inspyry.com/mcp",
 "headers": {"Authorization": "Bearer ik_your_key"}}}}`. Omit the header for the
-free personal-use allowance. `generate_vector` returns the SVG **as text** — write it
-to a `.svg` file yourself. Errors come back as tool errors with the REST codes, except a wrong key, which is an
+free personal-use allowance. Call `connect_account` when the user wants to sign in or use
+their own credits: it opens a sign-in page, no key needed. They can disconnect the app at
+https://inspyry.com/account. `generate_vector` returns the SVG **as text** — write it
+to a `.svg` file yourself. When it is over 50 KB you get a link instead: download it, or give
+the user the link. Errors come back as tool errors with the REST codes, except a wrong key, which is an
 HTTP `401`.
 Some hosts add a prefix to the tool names.
 
@@ -72,7 +79,7 @@ generation is **never replayed** (it could be charged twice).
 | `-o, --output PATH`                                                                  | output path (also the 2nd positional arg)                           |
 | `--balance`                                                                          | print credits / free uses left and exit                             |
 | `--style --shape --composition --line-weight --shading --view --mood --detail`       | enum controls (below)                                               |
-| `--colours N`                                                                        | 1–16 colours; `1` = single-colour stencil                           |
+| `--colours N`                                                                        | 1–32 colours; `1` = single-colour stencil                           |
 | `--palette P`                                                                        | preset name or comma-separated `#rrggbb`                            |
 | `--background #hex`                                                                  | solid background (default transparent)                              |
 | `--outline #hex [--outline-width N]`                                                 | outline-only artwork                                                |
@@ -96,8 +103,8 @@ All optional except `prompt`. Enums are validated server-side (`400` on bad valu
 - **composition**: single, set, pattern, border · **lineWeight**: thin, medium,
   bold · **shading**: flat, cel, hatch, halftone · **view**: front, side,
   three-quarter · **mood**: playful, serious, elegant, aggressive ·
-  **detail**: low, medium (default), high
-- **colours** 1–16 (default 12; 6 with `detail: low`, 16 with `detail: high`, 1 with `style: stencil`) · **palette**: pastel, neon, earthy, duotone, retro-cmyk,
+  **detail**: low, medium, high (intricate, layered light and shadow; the default, except medium for logos, icons, stencils, patterns, simple styles, `shading: flat` and up to 8 colours)
+- **colours** 1–32 (default 24 for intricate artwork; 6 with `detail: low`, 12 with `detail: medium`, 1 with `style: stencil`; up to 8 keeps it simple, which is what cutting machines need) · **palette**: pastel, neon, earthy, duotone, retro-cmyk,
   monochrome, sunset, ocean, or `["#rrggbb", …]`
 - **background** (default transparent) `{"kind":"transparent"}` | `{"kind":"solid","colour":"#rrggbb"}` ·
   **outline** `{"colour":"#rrggbb","width":n}` · **aspect** (0.1–10) · **margin** (0 to under 0.5) ·
@@ -195,6 +202,7 @@ generations are **never charged**, and neither is a picture that comes out empty
 | 422    | `blocked_prompt`        | Content rules or the image service filtered it — rephrase                                                                                       |
 | 429    | `quota_exceeded`        | Free allowance used up — use a key, or wait (see below)                                                                                         |
 | 429    | `attempt_limit`         | Too many free tries from this network today, failed ones included — use a key or come back tomorrow                                             |
+| 429    | `failure_limit`         | Too many failed SVGs with this account today, none charged — stop, and retry tomorrow with a simpler prompt                                     |
 | 429    | `rate_limited`          | Too many new devices on this network today (only without a key) — use a key or retry tomorrow                                                   |
 | 502    | `generation_failed`     | Temporary problem or an empty picture — retry; if it repeats, simplify the prompt and check that quoted text is within the first 400 characters |
 | 503    | `capacity_reached`      | Daily capacity used up for everyone — retry tomorrow                                                                                            |
@@ -215,7 +223,8 @@ curl -s https://inspyry.com/v1/vectors \
 
 ## Workflow for the agent
 
-1. Prefer the Inspyry MCP tools if connected; otherwise confirm `INSPYRY_API_KEY`
+1. Prefer the Inspyry MCP tools if connected; when the free allowance is spent, offer
+   `connect_account`. Otherwise confirm `INSPYRY_API_KEY`
    is set (ask for it if not).
 2. Turn the user's idea into a single-subject prompt (≤400 chars) and choose
    `style`, `colours`, `palette`, `shape`, etc. from the controls above. Keep
